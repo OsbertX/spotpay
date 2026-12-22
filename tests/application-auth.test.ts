@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidAdminSecret } from "../src/modules/applications/application-auth";
+import { isValidAdminSecret } from "../src/security/secrets";
 
 describe("isValidAdminSecret", () => {
   it("accepts an exact configured secret", () => {
