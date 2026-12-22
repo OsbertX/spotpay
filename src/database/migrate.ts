@@ -13,22 +13,16 @@ async function migrate(): Promise<void> {
       )
     `);
 
-    const directory = path.resolve(process.cwd(), "src/database/migrations");
+    const directory = path.resolve(__dirname, "migrations");
     const files = fs.readdirSync(directory).filter((file) => file.endsWith(".sql")).sort();
-
     for (const filename of files) {
-      const exists = await client.query(
-        "SELECT 1 FROM schema_migrations WHERE filename = $1",
-        [filename]
-      );
+      const exists = await client.query("SELECT 1 FROM schema_migrations WHERE filename = $1", [filename]);
       if (exists.rowCount) continue;
-
       const sql = fs.readFileSync(path.join(directory, filename), "utf8");
       await client.query(sql);
       await client.query("INSERT INTO schema_migrations (filename) VALUES ($1)", [filename]);
       console.info("Applied migration:", filename);
     }
-
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
