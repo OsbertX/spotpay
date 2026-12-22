@@ -64,10 +64,11 @@ export async function createPaymentIntent(applicationId: string, idempotencyKey:
     if (!existing.rowCount) {
       throw new Error("Unable to resolve idempotency record.");
     }
-    const payment = existing.rows[0];
-    if (payment.request_hash !== requestHash) {
+    const stored = existing.rows[0];
+    if (stored.request_hash !== requestHash) {
       throw new IdempotencyConflictError();
     }
+    const { request_hash: _requestHash, ...payment } = stored;
     await client.query("COMMIT");
     return { payment, replayed: true };
   } catch (error) {
