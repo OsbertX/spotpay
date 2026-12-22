@@ -41,7 +41,7 @@ curl -X POST http://localhost:4000/api/v1/applications/APPLICATION_UUID/rotate-k
   -H "x-internal-api-secret: YOUR_INTERNAL_API_SECRET"
 ```
 
-See [application authentication details](src/modules/applications/README.md). Webhook signing and delivery/retries and production provider adapters remain future milestones.
+See [application authentication details](src/modules/applications/README.md). Configure `APP_ENCRYPTION_KEY` with `openssl rand -hex 32` before registering webhook-enabled applications. SpotPay returns the webhook signing secret once at registration. Intent webhook events are queued transactionally and delivered with HMAC-SHA256 signatures and automatic retries. See [payment API implementation](src/modules/payments/README.md). Production provider adapters remain a separate milestone.
 
 ## Unified payment ledger API
 
