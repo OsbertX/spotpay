@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:migrate": "node dist/database/migrate.js",
     "db:migrate:dev": "tsx src/database/migrate.ts",
-    "mtn:sandbox:provision": "tsx src/scripts/provision-mtn-sandbox.ts"
+    "mtn:sandbox:provision": "node dist/scripts/provision-mtn-sandbox.js",
+    "mtn:sandbox:provision:dev": "tsx src/scripts/provision-mtn-sandbox.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
