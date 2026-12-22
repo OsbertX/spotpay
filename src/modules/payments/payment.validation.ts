@@ -3,7 +3,11 @@ import { normalizeGhanaMsisdn } from "../../providers/mtn/mtn.validation";
 
 export const createPaymentSchema = z.object({
   provider: z.enum(["MTN_MOMO", "TELECEL_CASH", "AT_MONEY"]),
-  phone: z.string().trim().min(9).max(20),
+  phone: z.string().trim().min(9).max(20)
+    .refine((value) => {
+      try { normalizeGhanaMsisdn(value); return true; } catch { return false; }
+    }, "Enter a valid Ghana mobile number.")
+    .transform(normalizeGhanaMsisdn),
   amountMinor: z.number().int().positive().max(100000000),
   currency: z.literal("GHS").default("GHS"),
   externalReference: z.string().trim().min(1).max(120),
@@ -11,7 +15,7 @@ export const createPaymentSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional()
 }).transform((value) => ({
   ...value,
-  phone: normalizeGhanaMsisdn(value.phone),
+  phone: value.phone,
   metadata: value.metadata ?? {}
 }));
 
