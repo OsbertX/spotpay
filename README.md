@@ -14,6 +14,28 @@ Centralized payment infrastructure for multiple web applications, starting with 
 - CI workflow for typecheck, build and unit tests.
 - No production payment requests are enabled by this milestone.
 
+## Multi-application identity
+
+SpotPay can register independent client applications and issue a unique API key to each one. This is the identity layer for products such as SpotlessRent and Spotless Data.
+
+Set `INTERNAL_API_SECRET` in the private server-side `.env` file (generate it with `openssl rand -hex 32`). Application registration is admin-only:
+
+```bash
+curl -X POST http://localhost:4000/api/v1/applications \
+  -H "Content-Type: application/json" \
+  -H "x-internal-api-secret: YOUR_INTERNAL_API_SECRET" \
+  -d '{"slug":"spotless-rent","name":"SpotlessRent","webhookUrl":"https://your-app.example.com/api/spotpay/webhook"}'
+```
+
+The response returns an application API key once. Save it in the client application's server-side secret store. SpotPay stores only its SHA-256 digest. Authenticate with `x-api-key`:
+
+```bash
+curl http://localhost:4000/api/v1/applications/me \
+  -H "x-api-key: YOUR_APPLICATION_API_KEY"
+```
+
+See [application authentication details](src/modules/applications/README.md). Never expose these keys in browser code or mobile app bundles. Tenant-scoped payment creation, webhook signing and delivery/retries, and key rotation are the next integration milestones.
+
 ## MTN sandbox facts
 
 SpotPay uses the official MTN sandbox host `https://sandbox.momodeveloper.mtn.com`, target environment `sandbox`, and sandbox currency `EUR`. Do not send GHS amounts to the sandbox. Sandbox outcomes use MTN's predefined test scenarios; they are not real customer charges.
