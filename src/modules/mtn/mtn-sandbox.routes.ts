@@ -28,7 +28,7 @@ function sendProviderError(error: unknown, res: Response): void {
   if (error instanceof MtnApiError) {
     logger.warn({ statusCode: error.statusCode }, "MTN sandbox API request failed");
     res.status(502).json({
-      error: { code: "MTN_PROVIDER_ERROR", message: "MTN sandbox rejected or could not process the request.", providerStatus: error.statusCode }
+      error: { code: "MTN_PROVIDER_ERROR", message: "MTN sandbox request could not be confirmed. Verify the payment reference before retrying.", providerStatus: error.statusCode }
     });
     return;
   }
@@ -54,8 +54,14 @@ mtnSandboxRouter.post("/request-to-pay", requireSandboxAdmin, async (req, res) =
 });
 
 mtnSandboxRouter.get("/payments/:paymentId", requireSandboxAdmin, async (req, res) => {
+  const rawId = req.params.paymentId;
+  const paymentId = Array.isArray(rawId) ? rawId[0] : rawId;
+  if (!paymentId) {
+    res.status(400).json({ error: { code: "INVALID_PAYMENT_ID", message: "Payment ID is required." } });
+    return;
+  }
   try {
-    const payment = await verifySandboxPayment(req.params.paymentId);
+    const payment = await verifySandboxPayment(paymentId);
     if (!payment) {
       res.status(404).json({ error: { code: "PAYMENT_NOT_FOUND", message: "Payment was not found." } });
       return;
@@ -67,7 +73,12 @@ mtnSandboxRouter.get("/payments/:paymentId", requireSandboxAdmin, async (req, re
 });
 
 async function callbackHandler(req: Request, res: Response): Promise<void> {
-  const referenceId = req.params.paymentId;
+  const rawId = req.params.paymentId;
+  const referenceId = Array.isArray(rawId) ? rawId[0] : rawId;
+  if (!referenceId) {
+    res.sendStatus(400);
+    return;
+  }
   try {
     // MTN callbacks are treated only as a signal. The final status is fetched from MTN.
     const payment = await verifySandboxPayment(referenceId);
