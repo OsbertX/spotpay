@@ -11,19 +11,20 @@ Centralized payment infrastructure for multiple web applications, starting with 
 - MTN Collections OAuth token management.
 - MTN sandbox Request-to-Pay and status verification.
 - Protected sandbox endpoints and callback verification.
+- CI workflow for typecheck, build and unit tests.
 - No production payment requests are enabled by this milestone.
 
 ## MTN sandbox facts
 
 SpotPay uses the official MTN sandbox host `https://sandbox.momodeveloper.mtn.com`, target environment `sandbox`, and sandbox currency `EUR`. Do not send GHS amounts to the sandbox. Sandbox outcomes use MTN's predefined test scenarios; they are not real customer charges.
 
-Subscribe to the Collections product in the MTN MoMo Developer Portal and obtain its primary subscription key. Provision a sandbox API user and API key with:
+Subscribe to the Collections product in the MTN MoMo Developer Portal and obtain its primary subscription key. Set `MTN_COLLECTION_SUBSCRIPTION_KEY`, then provision a sandbox API user and API key:
 
 ```bash
 npm run mtn:sandbox:provision
 ```
 
-Set `MTN_COLLECTION_SUBSCRIPTION_KEY` first. If callback testing is required, set `MTN_PROVIDER_CALLBACK_HOST` to the public callback hostname registered for the API user. Store the printed API user and API key in your private server environment; never commit them.
+If callback testing is required, set `MTN_PROVIDER_CALLBACK_HOST` to the public hostname (without scheme or path) and `MTN_CALLBACK_URL` to the HTTPS callback base URL before provisioning. The callback URL host must match the registered provider callback host. The generated API user and API key are printed once; store them in your private server environment and never commit them.
 
 ## Local development
 
@@ -32,7 +33,7 @@ Set `MTN_COLLECTION_SUBSCRIPTION_KEY` first. If callback testing is required, se
 3. Set `SPOTPAY_SANDBOX_API_KEY` to a random secret of at least 24 characters.
 4. Start dependencies: `docker compose up -d`.
 5. Install packages: `npm install`.
-6. Apply migrations: `npm run db:migrate`.
+6. Apply migrations: `npm run db:migrate:dev`.
 7. Start API: `npm run dev`.
 
 Health check: `GET http://localhost:4000/health`.
@@ -56,6 +57,15 @@ All sandbox payment endpoints require the `x-spotpay-api-key` header.
 ```
 
 The amount is interpreted as EUR in the MTN sandbox. A successful API submission returns HTTP 202 and a SpotPay payment ID. HTTP 202 means accepted for processing, not paid.
+
+Example:
+
+```bash
+curl -X POST http://localhost:4000/api/v1/mtn/sandbox/request-to-pay \
+  -H "Content-Type: application/json" \
+  -H "x-spotpay-api-key: YOUR_SANDBOX_API_KEY" \
+  -d '{"phone":"0241234567","amount":10,"externalId":"SPOTPAY-TEST-0001"}'
+```
 
 ### Verify status
 
