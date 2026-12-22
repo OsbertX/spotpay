@@ -26,7 +26,7 @@ function requireSandboxAdmin(req: Request, res: Response, next: NextFunction): v
 
 function sendProviderError(error: unknown, res: Response): void {
   if (error instanceof MtnApiError) {
-    logger.warn({ statusCode: error.statusCode, providerResponse: error.responseBody }, "MTN sandbox API request failed");
+    logger.warn({ statusCode: error.statusCode }, "MTN sandbox API request failed");
     res.status(502).json({
       error: { code: "MTN_PROVIDER_ERROR", message: "MTN sandbox rejected or could not process the request.", providerStatus: error.statusCode }
     });
