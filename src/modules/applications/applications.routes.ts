@@ -1,0 +1,61 @@
+import { Router } from "express";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { env } from "../../config/env";
+import { db } from "../../database/pool";
+import { isValidAdminSecret, requireApplication } from "./application-auth";
+
+export const applicationsRouter = Router();
+
+const createApplicationSchema = z.object({
+  slug: z.string().trim().min(3).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens."),
+  name: z.string().trim().min(2).max(120),
+  webhookUrl: z.string().url().optional()
+});
+
+applicationsRouter.post("/", async (req, res, next) => {
+  if (!isValidAdminSecret(req.header("x-internal-api-secret") ?? "", env.INTERNAL_API_SECRET)) {
+    res.status(env.INTERNAL_API_SECRET ? 401 : 503).json({
+      error: { code: env.INTERNAL_API_SECRET ? "UNAUTHORIZED" : "ADMIN_REGISTRATION_DISABLED",
+        message: env.INTERNAL_API_SECRET ? "Invalid internal API secret." : "Application registration is not configured." }
+    });
+    return;
+  }
+
+  const parsed = createApplicationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { code: "VALIDATION_ERROR", details: parsed.error.flatten() } });
+    return;
+  }
+
+  const apiKey = `sp_live_${randomBytes(32).toString("hex")}`;
+  const apiKeyHash = createHash("sha256").update(apiKey).digest("hex");
+  try {
+    const result = await db.query(
+      `INSERT INTO applications (slug, name, api_key_hash, webhook_url)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, slug, name, webhook_url, is_active, created_at`,
+      [parsed.data.slug, parsed.data.name, apiKeyHash, parsed.data.webhookUrl ?? null]
+    );
+    res.status(201).json({
+      message: "Application registered. Store the API key securely; it will not be shown again.",
+      data: { ...result.rows[0], apiKey }
+    });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+      res.status(409).json({ error: { code: "APPLICATION_SLUG_EXISTS", message: "An application with this slug already exists." } });
+      return;
+    }
+    next(error);
+  }
+});
+
+applicationsRouter.get("/me", requireApplication, (req, res) => {
+  const application = req.application!;
+  res.status(200).json({ data: {
+    id: application.id,
+    slug: application.slug,
+    name: application.name,
+    webhookUrl: application.webhook_url
+  } });
+});
