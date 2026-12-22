@@ -36,6 +36,47 @@ curl http://localhost:4000/api/v1/applications/me \
 
 See [application authentication details](src/modules/applications/README.md). Never expose these keys in browser code or mobile app bundles. Tenant-scoped payment creation, webhook signing and delivery/retries, and key rotation are the next integration milestones.
 
+## Unified payment ledger API
+
+Every request below requires the application's `x-api-key`. Payment creation also requires an `Idempotency-Key` header (8–160 characters).
+
+### Create a payment intent
+
+`POST /api/v1/payments`
+
+```bash
+curl -X POST http://localhost:4000/api/v1/payments \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: YOUR_APPLICATION_API_KEY" \
+  -H "Idempotency-Key: spotless-rent-order-1001" \
+  -d '{
+    "provider": "MTN_MOMO",
+    "phone": "0241234567",
+    "amountMinor": 1250,
+    "currency": "GHS",
+    "externalReference": "ORDER-1001",
+    "description": "Booking deposit"
+  }'
+```
+
+Amounts use the smallest currency unit: `amountMinor: 1250` means GHS 12.50. Only GHS is accepted by this ledger API. A repeated idempotency key with the same request returns the original record; reusing the key with a different request returns HTTP 409. External references are unique per application.
+
+**Important:** this endpoint currently records a tenant-owned payment intent in PostgreSQL. It does not yet submit a charge to MTN, Telecel or AT Money. The response includes `providerDispatch: "NOT_ENABLED"`; do not treat a PENDING record as a payment request sent to a provider or as proof of payment.
+
+### List payments
+
+`GET /api/v1/payments?limit=25&offset=0&status=PENDING`
+
+Supported statuses: `PENDING`, `PROCESSING`, `SUCCESSFUL`, `FAILED`, `EXPIRED`, `CANCELLED`. Pagination limit is 1–100.
+
+### Retrieve a payment
+
+`GET /api/v1/payments/{paymentId}`
+
+All list and retrieve queries are scoped to the authenticated application. A payment belonging to another application is returned as not found.
+
+The payment-intent and idempotency migration is applied automatically by the existing migration runner. See [payment API implementation](src/modules/payments/README.md).
+
 ## MTN sandbox facts
 
 SpotPay uses the official MTN sandbox host `https://sandbox.momodeveloper.mtn.com`, target environment `sandbox`, and sandbox currency `EUR`. Do not send GHS amounts to the sandbox. Sandbox outcomes use MTN's predefined test scenarios; they are not real customer charges.
