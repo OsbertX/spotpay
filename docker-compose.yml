@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: spotpay
       POSTGRES_USER: spotpay
-      POSTGRES_PASSWORD: spotpay_dev_password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -42,7 +42,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://spotpay:spotpay_dev_password@postgres:5432/spotpay
+      DATABASE_URL: postgresql://spotpay:${POSTGRES_PASSWORD}@postgres:5432/spotpay
       REDIS_URL: redis://redis:6379
     depends_on:
       postgres:
