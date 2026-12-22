@@ -4,14 +4,14 @@ import { z } from "zod";
 import { env } from "../../config/env";
 import { db } from "../../database/pool";
 import { requireApplication } from "./application-auth";
-import { isValidAdminSecret } from "../../security/secrets";
+import { encryptSecret, isValidAdminSecret, validateWebhookUrl } from "../../security/secrets";
 
 export const applicationsRouter = Router();
 
 const createApplicationSchema = z.object({
   slug: z.string().trim().min(3).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens."),
   name: z.string().trim().min(2).max(120),
-  webhookUrl: z.string().url().optional()
+  webhookUrl: z.string().url().refine(validateWebhookUrl, "Webhook URL must use HTTPS on the default port.").optional()
 });
 
 applicationsRouter.post("/", async (req, res, next) => {
@@ -29,7 +29,7 @@ applicationsRouter.post("/", async (req, res, next) => {
     return;
   }
 
-  const apiKey = `sp_live_${randomBytes(32).toString("hex")}`;
+  if (parsed.data.webhookUrl && !env.APP_ENCRYPTION_KEY) {\n    res.status(503).json({ error: { code: "WEBHOOK_ENCRYPTION_NOT_CONFIGURED", message: "Configure APP_ENCRYPTION_KEY before registering a webhook URL." } });\n    return;\n  }\n\n  const apiKey = `sp_live_${randomBytes(32).toString("hex")}`;\n  const webhookSecret = parsed.data.webhookUrl ? `whsec_${randomBytes(32).toString("hex")}` : null;\n  const webhookSecretEncrypted = webhookSecret ? encryptSecret(webhookSecret, env.APP_ENCRYPTION_KEY) : null;
   const apiKeyHash = createHash("sha256").update(apiKey).digest("hex");
   try {
     const result = await db.query(
@@ -40,7 +40,7 @@ applicationsRouter.post("/", async (req, res, next) => {
     );
     res.status(201).json({
       message: "Application registered. Store the API key securely; it will not be shown again.",
-      data: { ...result.rows[0], apiKey }
+      data: { ...result.rows[0], apiKey, webhookSigningSecret: webhookSecret }
     });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
