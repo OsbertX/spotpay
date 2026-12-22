@@ -4,7 +4,7 @@ import { env } from "../../config/env";
 import { logger } from "../../config/logger";
 import { MtnApiError } from "../../providers/mtn/mtn.client";
 import { sandboxPaymentSchema } from "../../providers/mtn/mtn.validation";
-import { initiateSandboxPayment, verifySandboxPayment } from "./mtn-sandbox.service";
+import { initiateSandboxPayment, SandboxPaymentSubmissionError, verifySandboxPayment } from "./mtn-sandbox.service";
 
 export const mtnSandboxRouter = Router();
 
@@ -25,6 +25,19 @@ function requireSandboxAdmin(req: Request, res: Response, next: NextFunction): v
 }
 
 function sendProviderError(error: unknown, res: Response): void {
+  if (error instanceof SandboxPaymentSubmissionError) {
+    const providerStatus = error.originalError instanceof MtnApiError ? error.originalError.statusCode : undefined;
+    logger.warn({ paymentId: error.paymentId, providerStatus }, "MTN sandbox submission outcome is uncertain");
+    res.status(502).json({
+      error: {
+        code: "PAYMENT_SUBMISSION_UNCONFIRMED",
+        message: "MTN submission could not be confirmed. Check this payment ID before attempting another payment.",
+        paymentId: error.paymentId,
+        status: "PENDING"
+      }
+    });
+    return;
+  }
   if (error instanceof MtnApiError) {
     logger.warn({ statusCode: error.statusCode }, "MTN sandbox API request failed");
     res.status(502).json({
