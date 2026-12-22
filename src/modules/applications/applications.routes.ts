@@ -3,7 +3,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { env } from "../../config/env";
 import { db } from "../../database/pool";
-import { isValidAdminSecret, requireApplication } from "./application-auth";
+import { requireApplication } from "./application-auth";
+import { isValidAdminSecret } from "../../security/secrets";
 
 export const applicationsRouter = Router();
 
