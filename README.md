@@ -34,7 +34,14 @@ curl http://localhost:4000/api/v1/applications/me \
   -H "x-api-key: YOUR_APPLICATION_API_KEY"
 ```
 
-See [application authentication details](src/modules/applications/README.md). Never expose these keys in browser code or mobile app bundles. Tenant-scoped payment creation, webhook signing and delivery/retries, and key rotation are the next integration milestones.
+Rotate an application's API key with the admin-only endpoint below. Rotation invalidates the previous key immediately; the replacement is returned once and must be stored securely. Never expose these keys in browser code or mobile app bundles.
+
+```bash
+curl -X POST http://localhost:4000/api/v1/applications/APPLICATION_UUID/rotate-key \
+  -H "x-internal-api-secret: YOUR_INTERNAL_API_SECRET"
+```
+
+See [application authentication details](src/modules/applications/README.md). Webhook signing and delivery/retries and production provider adapters remain future milestones.
 
 ## Unified payment ledger API
 
