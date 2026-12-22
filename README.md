@@ -85,12 +85,14 @@ For sandbox callback tests, use a publicly reachable HTTPS URL and register its 
 
 ## VPS deployment outline
 
-- Use Ubuntu LTS, Docker Engine and Docker Compose.
-- Put the API behind Nginx or Caddy with TLS.
-- Keep PostgreSQL and Redis private; do not expose their ports publicly.
-- Store secrets in server environment files with restricted permissions or a secret manager.
-- Configure firewall rules, backups, log rotation, uptime monitoring and automated security updates.
-- Use a stable HTTPS callback hostname for MTN.
+1. Provision an Ubuntu LTS VPS and install Docker Engine plus the Docker Compose plugin.
+2. Clone this repository on the VPS and create a private `.env` file from `.env.example`.
+3. Replace every development password and generate long random API secrets. Set the MTN sandbox credentials only in this server-side file.
+4. Start the database and cache: `docker compose up -d postgres redis`.
+5. Start the API profile: `docker compose --profile vps up --build -d api`. The container applies migrations before starting the HTTP server.
+6. Put Nginx or Caddy in front of `127.0.0.1:4000` and configure TLS. Use the resulting HTTPS callback URL in MTN sandbox settings.
+
+PostgreSQL, Redis and the API bind to loopback only; do not expose their ports publicly. Configure firewall rules, backups, log rotation, uptime monitoring and automated security updates. Use a stable HTTPS callback hostname for MTN.
 
 ## Security
 
