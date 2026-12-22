@@ -18,11 +18,14 @@ Centralized payment infrastructure for multiple web applications, starting with 
 
 SpotPay uses the official MTN sandbox host `https://sandbox.momodeveloper.mtn.com`, target environment `sandbox`, and sandbox currency `EUR`. Do not send GHS amounts to the sandbox. Sandbox outcomes use MTN's predefined test scenarios; they are not real customer charges.
 
-Subscribe to the Collections product in the MTN MoMo Developer Portal and obtain its primary subscription key. Set `MTN_COLLECTION_SUBSCRIPTION_KEY`, then provision a sandbox API user and API key:
+Subscribe to the Collections product in the MTN MoMo Developer Portal and obtain its primary subscription key. Set `MTN_COLLECTION_SUBSCRIPTION_KEY`, then build and provision a sandbox API user and API key:
 
 ```bash
+npm run build
 npm run mtn:sandbox:provision
 ```
+
+For a local development checkout before building, use `npm run mtn:sandbox:provision:dev`. On the VPS, the compiled provisioning command can also be run with `docker compose --profile vps run --rm api node dist/scripts/provision-mtn-sandbox.js`.
 
 If callback testing is required, set `MTN_PROVIDER_CALLBACK_HOST` to the public hostname (without scheme or path) and `MTN_CALLBACK_URL` to the HTTPS callback base URL before provisioning. The callback URL host must match the registered provider callback host. The generated API user and API key are printed once; store them in your private server environment and never commit them.
 
