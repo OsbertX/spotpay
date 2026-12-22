@@ -1,4 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
+import { isValidAdminSecret } from "../../security/secrets";
 import { Request, Response, NextFunction } from "express";
 import { db } from "../../database/pool";
 
@@ -47,10 +48,4 @@ export async function requireApplication(req: Request, res: Response, next: Next
     next(error);
   }
 }
-
-export function isValidAdminSecret(supplied: string, configured?: string): boolean {
-  if (!configured || supplied.length === 0) return false;
-  const expected = Buffer.from(configured);
-  const actual = Buffer.from(supplied);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
-}
+\n
