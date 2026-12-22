@@ -1,6 +1,6 @@
 {
   "name": "spotpay",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Centralized multi-application payment service",
   "engines": { "node": ">=20" },
@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "db:migrate": "tsx src/database/migrate.ts",
+    "db:migrate": "node dist/database/migrate.js",
+    "db:migrate:dev": "tsx src/database/migrate.ts",
     "mtn:sandbox:provision": "tsx src/scripts/provision-mtn-sandbox.ts"
   },
   "dependencies": {
