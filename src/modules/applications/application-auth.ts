@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { isValidAdminSecret } from "../../security/secrets";
 import { Request, Response, NextFunction } from "express";
 import { db } from "../../database/pool";
 
