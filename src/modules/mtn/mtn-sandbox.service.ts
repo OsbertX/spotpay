@@ -32,15 +32,13 @@ export async function initiateSandboxPayment(input: SandboxPaymentInput) {
       payerMessage: input.payerMessage ?? "SpotPay sandbox payment",
       payeeNote: input.payeeNote ?? "SpotPay test"
     });
-    // Do not overwrite a final status if an unusually fast callback has already verified it.
     await db.query(
       "UPDATE mtn_sandbox_transactions SET status = 'PROCESSING', updated_at = NOW() WHERE reference_id = $1 AND status = 'PENDING'",
       [referenceId]
     );
     return { paymentId: referenceId, reference: input.externalId, status: "PENDING" as const, currency: "EUR" };
   } catch (error) {
-    // A network timeout can happen after MTN accepted the request. Keep PENDING:
-    // the caller must verify this reference before attempting another charge.
+    // A timeout may occur after MTN accepted the request. Keep it pending and verify this ID before retrying.
     await db.query(
       "UPDATE mtn_sandbox_transactions SET failure_message = $2, updated_at = NOW() WHERE reference_id = $1 AND status NOT IN ('SUCCESSFUL', 'FAILED')",
       [referenceId, error instanceof Error ? error.message : "MTN submission outcome is unknown"]
@@ -70,8 +68,7 @@ export async function verifySandboxPayment(referenceId: string) {
          failure_message = CASE WHEN $2 = 'FAILED' THEN COALESCE($4, 'Payment failed') ELSE failure_message END,
          paid_at = CASE WHEN $2 = 'SUCCESSFUL' THEN COALESCE(paid_at, NOW()) ELSE paid_at END,
          updated_at = NOW()
-     WHERE reference_id = $1 AND status NOT IN ('SUCCESSFUL', 'FAILED') OR
-           (reference_id = $1 AND status = $2)`,
+     WHERE reference_id = $1 AND status NOT IN ('SUCCESSFUL', 'FAILED')`,
     [referenceId, status, providerStatus.financialTransactionId ?? null, providerStatus.reason ?? null]
   );
 
