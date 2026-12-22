@@ -31,4 +31,4 @@ x-api-key: <application-api-key>
 
 The endpoint returns the authenticated application's public identity and configured webhook URL. Unknown and inactive keys receive the same 401 response.
 
-Do not put either secret in source control, frontend bundles, URLs, or logs. Use HTTPS in production. This is the application identity foundation; payment creation, webhook signing/delivery, key rotation and tenant-scoped payment access are separate follow-on milestones.
+Do not put either secret in source control, frontend bundles, URLs, or logs. Use HTTPS in production. This is the application identity foundation. Tenant-scoped payment intent creation and retrieval are now available under `/api/v1/payments`; provider dispatch, webhook signing/delivery, key rotation and reconciliation remain follow-on milestones.
