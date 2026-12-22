@@ -51,6 +51,27 @@ export async function createPaymentIntent(applicationId: string, idempotencyKey:
         "INSERT INTO payment_events (payment_id, event_type, source, payload) VALUES ($1, 'PAYMENT_INTENT_CREATED', 'API', $2)",
         [payment.id, JSON.stringify({ provider: input.provider, externalReference: input.externalReference })]
       );
+      await client.query(
+        `INSERT INTO webhook_deliveries (payment_id, application_id, event_type, destination_url, payload)
+         SELECT $1, id, 'payment.intent.created', webhook_url, $2
+         FROM applications WHERE id = $3 AND webhook_url IS NOT NULL`,
+        [payment.id, JSON.stringify({
+          id: payment.id,
+          type: "payment.intent.created",
+          createdAt: payment.created_at,
+          data: {
+            id: payment.id,
+            externalReference: payment.external_reference,
+            provider: payment.provider,
+            phone: payment.payer_msisdn,
+            amountMinor: payment.amount_minor,
+            currency: payment.currency,
+            status: payment.status,
+            description: payment.description,
+            metadata: payment.metadata
+          }
+        }), applicationId]
+      );
       await client.query("COMMIT");
       return { payment, replayed: false };
     }
