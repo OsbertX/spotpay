@@ -15,6 +15,8 @@ export const createPaymentSchema = z.object({
   metadata: value.metadata ?? {}
 }));
 
+export type CreatePaymentInput = z.output<typeof createPaymentSchema>;
+
 export const paymentListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   offset: z.coerce.number().int().min(0).max(100000).default(0),
