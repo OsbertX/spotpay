@@ -10,7 +10,12 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
   APP_ENCRYPTION_KEY: z.string().optional(),
-  INTERNAL_API_SECRET: z.string().optional()
+  INTERNAL_API_SECRET: z.string().optional(),
+  MTN_COLLECTION_SUBSCRIPTION_KEY: z.string().optional(),
+  MTN_API_USER: z.string().optional(),
+  MTN_API_KEY: z.string().optional(),
+  MTN_CALLBACK_URL: z.string().url().optional(),
+  SPOTPAY_SANDBOX_API_KEY: z.string().min(24).optional()
 });
 
 const parsed = envSchema.safeParse(process.env);
