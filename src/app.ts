@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { logger } from "./config/logger";
+import { mtnSandboxRouter } from "./modules/mtn/mtn-sandbox.routes";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -18,6 +19,8 @@ app.get("/health", (_req, res) => {
     timestamp: new Date().toISOString()
   });
 });
+
+app.use("/api/v1/mtn/sandbox", mtnSandboxRouter);
 
 app.use((_req, res) => {
   res.status(404).json({
