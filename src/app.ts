@@ -5,6 +5,7 @@ import pinoHttp from "pino-http";
 import { logger } from "./config/logger";
 import { mtnSandboxRouter } from "./modules/mtn/mtn-sandbox.routes";
 import { applicationsRouter } from "./modules/applications/applications.routes";
+import { paymentsRouter } from "./modules/payments/payments.routes";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -22,6 +23,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/v1/applications", applicationsRouter);
+app.use("/api/v1/payments", paymentsRouter);
 app.use("/api/v1/mtn/sandbox", mtnSandboxRouter);
 
 app.use((_req, res) => {
