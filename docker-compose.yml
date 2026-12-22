@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: spotpay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: spotpay
+      POSTGRES_USER: spotpay
+      POSTGRES_PASSWORD: spotpay_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - spotpay_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spotpay -d spotpay"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    container_name: spotpay-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - spotpay_redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+volumes:
+  spotpay_postgres_data:
+  spotpay_redis_data:
