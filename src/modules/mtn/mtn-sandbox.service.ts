@@ -3,6 +3,13 @@ import { db } from "../../database/pool";
 import { mtnClient, MtnPaymentStatus } from "../../providers/mtn/mtn.client";
 import { normalizeGhanaMsisdn } from "../../providers/mtn/mtn.validation";
 
+export class SandboxPaymentSubmissionError extends Error {
+  constructor(public readonly paymentId: string, public readonly originalError: unknown) {
+    super("MTN payment submission could not be confirmed");
+    this.name = "SandboxPaymentSubmissionError";
+  }
+}
+
 export type SandboxPaymentInput = {
   phone: string;
   amount: number;
@@ -43,7 +50,7 @@ export async function initiateSandboxPayment(input: SandboxPaymentInput) {
       "UPDATE mtn_sandbox_transactions SET failure_message = $2, updated_at = NOW() WHERE reference_id = $1 AND status NOT IN ('SUCCESSFUL', 'FAILED')",
       [referenceId, error instanceof Error ? error.message : "MTN submission outcome is unknown"]
     );
-    throw error;
+    throw new SandboxPaymentSubmissionError(referenceId, error);
   }
 }
 
