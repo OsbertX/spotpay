@@ -51,6 +51,45 @@ applicationsRouter.post("/", async (req, res, next) => {
   }
 });
 
+
+applicationsRouter.post("/:applicationId/rotate-key", async (req, res, next) => {
+  if (!isValidAdminSecret(req.header("x-internal-api-secret") ?? "", env.INTERNAL_API_SECRET)) {
+    res.status(env.INTERNAL_API_SECRET ? 401 : 503).json({
+      error: { code: env.INTERNAL_API_SECRET ? "UNAUTHORIZED" : "ADMIN_REGISTRATION_DISABLED",
+        message: env.INTERNAL_API_SECRET ? "Invalid internal API secret." : "Application key rotation is not configured." }
+    });
+    return;
+  }
+
+  const parsedId = z.uuid().safeParse(req.params.applicationId);
+  if (!parsedId.success) {
+    res.status(400).json({ error: { code: "INVALID_APPLICATION_ID", message: "Application ID must be a valid UUID." } });
+    return;
+  }
+
+  const apiKey = `sp_live_${randomBytes(32).toString("hex")}`;
+  const apiKeyHash = createHash("sha256").update(apiKey).digest("hex");
+  try {
+    const result = await db.query(
+      `UPDATE applications
+       SET api_key_hash = $2, updated_at = NOW()
+       WHERE id = $1 AND is_active = TRUE
+       RETURNING id, slug, name, webhook_url, updated_at`,
+      [parsedId.data, apiKeyHash]
+    );
+    if (!result.rowCount) {
+      res.status(404).json({ error: { code: "APPLICATION_NOT_FOUND", message: "Active application was not found." } });
+      return;
+    }
+    res.status(200).json({
+      message: "Application API key rotated. The previous key is now invalid; store this key securely because it will not be shown again.",
+      data: { ...result.rows[0], apiKey }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 applicationsRouter.get("/me", requireApplication, (req, res) => {
   const application = req.application!;
   res.status(200).json({ data: {
