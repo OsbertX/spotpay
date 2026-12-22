@@ -18,7 +18,7 @@ x-internal-api-secret: <internal-secret>
 }
 ```
 
-The response contains a generated `sp_live_` API key. Store it securely immediately; SpotPay stores only its SHA-256 digest and never returns the key again.
+The response contains a generated `sp_live_` API key. Store it securely immediately; SpotPay stores only its SHA-256 digest and never returns the key again. If a webhook URL is supplied, `APP_ENCRYPTION_KEY` must be configured as 64 hexadecimal characters (generate with `openssl rand -hex 32`). The registration response also returns a `whsec_` signing secret once; store it securely.
 
 ## Authenticate an application
 
@@ -31,7 +31,7 @@ x-api-key: <application-api-key>
 
 The endpoint returns the authenticated application's public identity and configured webhook URL. Unknown and inactive keys receive the same 401 response.
 
-Do not put either secret in source control, frontend bundles, URLs, or logs. Use HTTPS in production. This is the application identity foundation. Tenant-scoped payment intent creation and retrieval are now available under `/api/v1/payments`; provider dispatch, webhook signing/delivery, key rotation and reconciliation remain follow-on milestones.
+Do not put either secret in source control, frontend bundles, URLs, or logs. Use HTTPS in production. This is the application identity foundation. Tenant-scoped payment intent creation and retrieval are now available under `/api/v1/payments`; provider dispatch and provider reconciliation remain follow-on milestones. Webhook deliveries are queued transactionally, signed with HMAC-SHA256, and retried automatically.
 
 
 ## API key rotation
